@@ -1,7 +1,7 @@
 # dotfiles
 
 Ansible playbooks that set up git, vim and zsh on Debian machines and on macOS,
-either on this machine or over SSH.
+plus Ghostty on macOS only, either on this machine or over SSH.
 
 ## What it does
 
@@ -10,8 +10,10 @@ either on this machine or over SSH.
 | `git` | git | `~/.gitconfig`, `~/.gitignore_global` |
 | `vim` | vim (Debian only; macOS uses the system vim) | `~/.vimrc`, `~/.vim/colors/`, `~/.vim/swap/` |
 | `zsh` | zsh, tmux and more, plus oh-my-zsh | `~/.zshrc`, `~/.aliases`, `~/.oh-my-zsh/` |
+| `ghostty` | Ghostty (macOS only) | `~/.config/ghostty/config.ghostty` |
 
-It also makes zsh the login shell when it is not already.
+It also makes zsh the login shell when it is not already. The `ghostty` role
+is skipped entirely on Debian.
 
 ## Requirements
 
@@ -40,7 +42,8 @@ when it needs one: for Linux packages, or when the login shell is not zsh yet.
 A remote run logs in as `$DOTFILES_USER` (from `preset`, otherwise your local
 user name) on every host, even where the inventory sets `ansible_user`.
 
-**The first run overwrites `~/.gitconfig`, `~/.zshrc` and `~/.vimrc`**, keeping a
+**The first run overwrites `~/.gitconfig`, `~/.zshrc`, `~/.vimrc` and
+`~/.config/ghostty/config.ghostty`**, keeping a
 timestamped copy next to each. Move anything you want to keep into the matching
 `.local` file first (see below).
 
@@ -54,7 +57,9 @@ ansible-playbook -i host-local dotfiles.yml --tags vim
 ## Customizing
 
 Settings live in `roles/<role>/defaults/main.yml`: package lists per platform,
-the git editor, the zsh theme and plugins. To change them for one host, set the
+the git editor, the zsh theme and plugins. Ghostty's settings are the plain
+file `roles/ghostty/files/config.ghostty`; its `defaults/main.yml` only holds
+the list of casks. To change them for one host, set the
 variable in the inventory:
 
 ```ini
@@ -72,8 +77,11 @@ machine goes into a file next to them, which the playbook never touches:
 | `~/.gitconfig` | `~/.gitconfig.local` |
 | `~/.zshrc` | `~/.zshrc.local` |
 | `~/.vimrc` | `~/.vimrc.local` |
+| `~/.config/ghostty/config.ghostty` | `~/Library/Application Support/com.mitchellh.ghostty/config.ghostty` |
 
 PATH entries for pipx, pnpm or Go, for example, belong in `~/.zshrc.local`.
+macOS loads the Ghostty file in `Application Support` after the one in
+`.config`, so anything in it wins over the managed settings.
 
 ### Aliases
 
@@ -88,4 +96,9 @@ PATH entries for pipx, pnpm or Go, for example, belong in `~/.zshrc.local`.
 
 ```bash
 ansible-lint
+/Applications/Ghostty.app/Contents/MacOS/ghostty +validate-config \
+  --config-file=roles/ghostty/files/config.ghostty
 ```
+
+The Ghostty check runs against the installed version. It prints an error line
+for every problem and nothing for a valid file; its exit code is 0 either way.

@@ -1,0 +1,5 @@
+---
+# Casks to install. Ghostty is only set up on macOS; an empty list installs
+# nothing and still deploys the config.
+ghostty_casks_macos:
+  - ghostty

@@ -1,0 +1,39 @@
+# Managed by the dotfiles playbook; local edits will be overwritten.
+# Machine-specific settings go into
+# ~/Library/Application Support/com.mitchellh.ghostty/config.ghostty, which is
+# never overwritten and takes precedence over this file.
+# Option reference: https://ghostty.org/docs/config
+
+# --- macOS behaviour ---
+# Treat Option as Alt, so the Alt keybinds below work on every keyboard layout.
+macos-option-as-alt = true
+# Fullscreen without the native animation. Tabs do not work in this mode.
+macos-non-native-fullscreen = true
+# Save the window state on every exit and restore it on the next launch.
+window-save-state = always
+
+# --- Translucent blur ---
+# Opacity of the background. Changing it needs a full restart of Ghostty.
+background-opacity = 0.88
+# Blur intensity behind the transparent background (the default is 20).
+background-blur = 12
+# A transparent titlebar that shows the terminal background.
+macos-titlebar-style = transparent
+
+# --- Shell integration and appearance ---
+shell-integration = zsh
+# Keep the cursor from turning into a bar at the prompt.
+shell-integration-features = no-cursor
+# Spread the space left over by a fractional last column and row over all four edges.
+window-padding-balance = true
+cursor-style-blink = false
+
+# --- Moving the cursor ---
+# Start and end of line. The Cmd binds repeat Ghostty's macOS defaults.
+keybind = alt+h=text:\x01
+keybind = alt+l=text:\x05
+keybind = cmd+left=text:\x01
+keybind = cmd+right=text:\x05
+# Word at a time. These two are Ghostty's macOS defaults as well.
+keybind = alt+left=esc:b
+keybind = alt+right=esc:f

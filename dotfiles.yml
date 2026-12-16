@@ -23,3 +23,5 @@
       tags: vim
     - role: zsh
       tags: zsh
+    - role: ghostty
+      tags: ghostty

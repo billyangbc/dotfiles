@@ -1,0 +1,27 @@
+---
+# file: roles/ghostty/tasks/main.yml
+# Ghostty is only set up on macOS: on Debian every task in this file is skipped.
+- name: Ghostty | macOS only
+  when: ansible_facts['os_family'] == 'Darwin'
+  block:
+    - name: Ghostty | Install app
+      community.general.homebrew_cask:
+        name: "{{ ghostty_casks_macos }}"
+        state: present
+      when: ghostty_casks_macos | length > 0
+
+    # Ghostty also loads ~/Library/Application Support/com.mitchellh.ghostty/config.ghostty
+    # after this file; that one is the user's and is never touched here.
+    # copy does not create the parent directory itself.
+    - name: Ghostty | Create config directory
+      ansible.builtin.file:
+        path: "{{ user_home }}/.config/ghostty"
+        state: directory
+        mode: '0755'
+
+    - name: Ghostty | Deploy config
+      ansible.builtin.copy:
+        src: config.ghostty
+        dest: "{{ user_home }}/.config/ghostty/config.ghostty"
+        mode: '0644'
+        backup: true
