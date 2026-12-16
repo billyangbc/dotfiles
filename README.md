@@ -86,9 +86,8 @@ ansible-playbook -i host-local dotfiles.yml --tags vim
 ## Customizing
 
 Settings live in `roles/<role>/defaults/main.yml`: package lists per platform,
-the git editor, the zsh theme and plugins, the Python release (`python_release`),
-the Node LTS line (`node_lts_major`) and the Homebrew formulae on top of the
-base (`homebrew_optional_packages`, empty unless you add to it, for example
+the git editor, the zsh theme and plugins, and the Homebrew formulae on top of
+the base (`homebrew_optional_packages`, empty unless you add to it, for example
 `[macmon]`). Ghostty's settings are the plain
 file `roles/ghostty/files/config.ghostty`; its `defaults/main.yml` only holds
 the list of casks. To change them for one host, set the
@@ -98,6 +97,15 @@ variable in the inventory:
 [pi_5]
 192.0.2.205 zsh_theme=simple
 ```
+
+### Versions
+
+Every version the playbook sets lives in `versions.yml` at the repository root:
+the Python release uv installs, the Node LTS line fnm installs, and the branch
+Homebrew/brew and oh-my-zsh are cloned from. Upgrading one of them is a
+one-line change there. Homebrew formulae and casks are not pinned: Homebrew
+installs the latest of those, and the playbook never upgrades what is already
+there.
 
 ### Machine-specific settings
 

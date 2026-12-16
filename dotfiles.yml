@@ -9,6 +9,8 @@
     user_home: "{{ ansible_env.HOME }}"
     # Homebrew's standard prefix on Apple Silicon Macs.
     homebrew_prefix: /opt/homebrew
+  vars_files:
+    - versions.yml
   # For this process only: the user's own Homebrew settings are left alone.
   environment:
     HOMEBREW_NO_AUTO_UPDATE: "1"

@@ -1,3 +1,0 @@
----
-# The Python release that uv installs next to the system Python.
-python_release: "3.15"

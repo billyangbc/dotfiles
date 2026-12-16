@@ -1,0 +1,13 @@
+---
+# Installed versions, all in one place: bump a value here to upgrade.
+# Homebrew formulae and casks are not listed; Homebrew installs the latest of
+# those, and this playbook never upgrades what is already there.
+
+# The Python release that uv installs (uv python install).
+python_release: "3.15"
+# The Node LTS line that fnm installs (fnm install).
+node_lts_major: 24
+# The branch Homebrew/brew is cloned from when Homebrew has to be installed.
+homebrew_brew_version: main
+# The branch oh-my-zsh is cloned from.
+zsh_oh_my_zsh_version: master
