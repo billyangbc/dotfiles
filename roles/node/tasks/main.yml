@@ -1,0 +1,78 @@
+---
+# file: roles/node/tasks/main.yml
+# Everything here is macOS only: the whole block is skipped on Debian.
+# When another version manager is in charge nothing is installed or changed:
+# nothing is migrated, uninstalled or rewritten.
+- name: Node | macOS only
+  when: ansible_facts['os_family'] == 'Darwin'
+  block:
+    - name: Node | Is Homebrew installed
+      ansible.builtin.stat:
+        path: "{{ homebrew_prefix }}/bin/brew"
+      register: node_brew
+
+    - name: Node | Stop when Homebrew is missing
+      ansible.builtin.assert:
+        that: node_brew.stat.exists
+        fail_msg: Homebrew is missing. Run the homebrew role first.
+
+    # Looking is read-only, so it also runs in check mode and a dry run tells the truth.
+    - name: Node | Look for another version manager in charge
+      ansible.builtin.shell:
+        cmd: |
+          set -o pipefail
+          for manager in nvm volta asdf mise; do
+              command -v "$manager" >/dev/null 2>&1 && { echo "$manager"; exit 0; }
+          done
+          nvm_home="${NVM_DIR:-${XDG_CONFIG_HOME:+$XDG_CONFIG_HOME/nvm}}"
+          nvm_home="${nvm_home:-$HOME/.nvm}"
+          [ -e "$nvm_home/nvm.sh" ] && { echo nvm; exit 0; }
+          # A commented-out line is not a manager in charge.
+          for config in "$HOME/.zshrc" "$HOME/.zprofile" "$HOME/.zshrc.local"; do
+              if [ -f "$config" ] && grep -v '^[[:space:]]*#' "$config" | grep -Eq 'nvm\.sh|NVM_DIR|volta|asdf|mise activate'; then
+                  echo "the shell configuration"
+                  exit 0
+              fi
+          done
+          exit 1
+        executable: /bin/bash
+      register: node_other_manager
+      check_mode: false
+      changed_when: false
+      failed_when: false
+
+    - name: Node | Report why fnm is left alone
+      ansible.builtin.debug:
+        msg: >-
+          Another version manager is in charge ({{ node_other_manager.stdout }}).
+          fnm and Node are not installed and nothing is changed.
+      when: node_other_manager.rc == 0
+
+    - name: Node | Install
+      when: node_other_manager.rc != 0
+      block:
+        - name: Node | What is already in place
+          ansible.builtin.shell:
+            cmd: |
+              set -o pipefail
+              command -v node >/dev/null 2>&1 && echo node
+              "{{ homebrew_prefix }}/bin/fnm" list 2>/dev/null | grep -Eq 'v[0-9]+\.' && echo fnm
+            executable: /bin/bash
+          register: node_in_place
+          check_mode: false
+          changed_when: false
+          failed_when: false
+
+        - name: Node | Install fnm
+          community.general.homebrew:
+            name: fnm
+            state: present
+            path: "{{ homebrew_prefix }}/bin"
+
+        # A Node that is already on the PATH is kept; fnm does not shadow it.
+        - name: Node | Install Node LTS with fnm
+          ansible.builtin.command: "{{ homebrew_prefix }}/bin/fnm install {{ node_lts_major }}"
+          when:
+            - "'node' not in node_in_place.stdout_lines"
+            - "'fnm' not in node_in_place.stdout_lines"
+          changed_when: true

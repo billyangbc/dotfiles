@@ -1,0 +1,13 @@
+---
+# The prefix Homebrew lives in is homebrew_prefix, set once in dotfiles.yml.
+homebrew_brew_repo: https://github.com/Homebrew/brew.git
+# The branch its installer clones too.
+homebrew_brew_version: main
+
+# Formulae to add on top of the base, for example [macmon]. Empty by default.
+homebrew_optional_packages: []
+
+# How long to wait for Apple's Command Line Tools install: tries and seconds
+# between them (90 x 10 = 15 minutes).
+homebrew_clt_wait_retries: 90
+homebrew_clt_wait_delay: 10

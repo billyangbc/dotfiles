@@ -7,6 +7,13 @@
     - env
   vars:
     user_home: "{{ ansible_env.HOME }}"
+    # Homebrew's standard prefix on Apple Silicon Macs.
+    homebrew_prefix: /opt/homebrew
+  # For this process only: the user's own Homebrew settings are left alone.
+  environment:
+    HOMEBREW_NO_AUTO_UPDATE: "1"
+    HOMEBREW_NO_INSTALL_CLEANUP: "1"
+    HOMEBREW_NO_ANALYTICS: "1"
 
   pre_tasks:
     - name: Refuse unsupported systems
@@ -17,11 +24,17 @@
           only Debian and macOS are.
 
   roles:
+    - role: homebrew
+      tags: homebrew
     - role: git
       tags: git
     - role: vim
       tags: vim
     - role: zsh
       tags: zsh
+    - role: python
+      tags: python
+    - role: node
+      tags: node
     - role: ghostty
       tags: ghostty

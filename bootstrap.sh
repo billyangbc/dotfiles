@@ -62,9 +62,10 @@ DOTFILES_USER="${DOTFILES_USER:-${USER:-$(id -un)}}"
 if [ "$local_run" = true ]; then
     inventory="$ROOTDIR/host-local"
     [ -f "$inventory" ] || die "$inventory not found; the checkout is incomplete."
-    # A local run never needs an SSH password. Homebrew needs no root, and the
-    # login shell is only changed when it is not zsh already.
-    if [ "$(uname)" != Darwin ] || [ "${SHELL:-}" != /bin/zsh ]; then
+    # A local run never needs an SSH password. The admin password is needed for
+    # Linux packages, for the login shell change, and once to create the Homebrew
+    # prefix; Homebrew itself never needs root.
+    if [ "$(uname)" != Darwin ] || [ "${SHELL:-}" != /bin/zsh ] || ! command -v brew >/dev/null 2>&1; then
         ask_pass=(--ask-become-pass)
     else
         ask_pass=()

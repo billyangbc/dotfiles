@@ -1,0 +1,34 @@
+---
+# file: roles/python/tasks/main.yml
+# Everything here is macOS only: the whole block is skipped on Debian.
+- name: Python | macOS only
+  when: ansible_facts['os_family'] == 'Darwin'
+  block:
+    - name: Python | Is Homebrew installed
+      ansible.builtin.stat:
+        path: "{{ homebrew_prefix }}/bin/brew"
+      register: python_brew
+
+    - name: Python | Stop when Homebrew is missing
+      ansible.builtin.assert:
+        that: python_brew.stat.exists
+        fail_msg: Homebrew is missing. Run the homebrew role first.
+
+    - name: Python | Install uv
+      community.general.homebrew:
+        name: uv
+        state: present
+        path: "{{ homebrew_prefix }}/bin"
+
+    # --no-python-downloads keeps the lookup from ever installing anything.
+    - name: Python | Look for the release managed by uv
+      ansible.builtin.command: "{{ homebrew_prefix }}/bin/uv python find --no-python-downloads {{ python_release }}"
+      register: python_found
+      check_mode: false
+      changed_when: false
+      failed_when: false
+
+    - name: Python | Install Python with uv
+      ansible.builtin.command: "{{ homebrew_prefix }}/bin/uv python install {{ python_release }}"
+      when: python_found.rc != 0
+      changed_when: true

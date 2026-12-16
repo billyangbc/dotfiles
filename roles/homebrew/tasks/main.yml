@@ -1,0 +1,103 @@
+---
+# file: roles/homebrew/tasks/main.yml
+# Everything here is macOS only: the whole block is skipped on Debian.
+- name: Homebrew | macOS only
+  when: ansible_facts['os_family'] == 'Darwin'
+  block:
+    - name: Homebrew | Refuse anything but a native Apple Silicon terminal
+      ansible.builtin.assert:
+        that: ansible_facts['machine'] == 'arm64'
+        fail_msg: Only a native Apple Silicon terminal is supported; do not run under Rosetta.
+
+    # Looking is read-only, so it also runs in check mode and a dry run tells the truth.
+    - name: Homebrew | Look for the Command Line Tools
+      ansible.builtin.command: /usr/bin/xcode-select --print-path
+      register: homebrew_clt_path
+      check_mode: false
+      changed_when: false
+      failed_when: false
+
+    - name: Homebrew | Check that the Command Line Tools are usable
+      ansible.builtin.command: /usr/bin/xcrun --find clang
+      register: homebrew_clt_clang
+      when: homebrew_clt_path.rc == 0
+      check_mode: false
+      changed_when: false
+      failed_when: false
+
+    - name: Homebrew | Is Homebrew installed
+      ansible.builtin.stat:
+        path: "{{ homebrew_prefix }}/bin/brew"
+      register: homebrew_binary
+
+    # With the tools already in place this only answers "already installed".
+    - name: Homebrew | Request the Command Line Tools install (Apple's dialog)
+      ansible.builtin.command: /usr/sbin/xcode-select --install
+      register: homebrew_clt_request
+      when: homebrew_clt_path.rc != 0 or homebrew_clt_clang.rc | default(1) != 0
+      changed_when: homebrew_clt_request.rc == 0
+      failed_when: homebrew_clt_request.rc not in [0, 1]
+
+    # A request that was accepted has return code 0; in check mode there is no return code.
+    - name: Homebrew | Wait for the Command Line Tools (finish Apple's dialog)
+      ansible.builtin.command: /usr/bin/xcrun --find clang
+      register: homebrew_clt_wait
+      until: homebrew_clt_wait.rc == 0
+      retries: "{{ homebrew_clt_wait_retries }}"
+      delay: "{{ homebrew_clt_wait_delay }}"
+      when: homebrew_clt_request.rc | default(1) == 0
+      changed_when: false
+      failed_when: false
+
+    - name: Homebrew | Check the Command Line Tools again
+      ansible.builtin.command: /usr/bin/xcrun --find clang
+      register: homebrew_clt_ready
+      check_mode: false
+      changed_when: false
+      failed_when: false
+
+    - name: Homebrew | Stop when the Command Line Tools are still missing
+      ansible.builtin.assert:
+        that: homebrew_clt_ready.rc == 0
+        fail_msg: The Command Line Tools are still not ready. Finish Apple's install and run again.
+
+    # Homebrew itself: the end state of its installer, as plain steps.
+    - name: Homebrew | Create the prefix (the one step that needs the admin password)
+      ansible.builtin.file:
+        path: "{{ homebrew_prefix }}"
+        state: directory
+        owner: "{{ ansible_user_id }}"
+        group: "{{ ansible_user_gid }}"
+        mode: "0755"
+      become: true
+      when: not homebrew_binary.stat.exists
+
+    - name: Homebrew | Install (a clone of Homebrew/brew in the prefix)
+      ansible.builtin.git:
+        repo: "{{ homebrew_brew_repo }}"
+        dest: "{{ homebrew_prefix }}"
+        version: "{{ homebrew_brew_version }}"
+        update: false
+      when: not homebrew_binary.stat.exists
+
+    - name: Homebrew | Finish the install
+      ansible.builtin.command: "{{ homebrew_prefix }}/bin/brew update --force --quiet"
+      when: not homebrew_binary.stat.exists
+      changed_when: true
+
+    - name: Homebrew | Put Homebrew on the PATH of every shell
+      ansible.builtin.copy:
+        content: "{{ homebrew_prefix }}/bin\n"
+        dest: /etc/paths.d/homebrew
+        owner: root
+        group: wheel
+        mode: "0644"
+      become: true
+      when: not homebrew_binary.stat.exists
+
+    - name: Homebrew | Install optional formulae
+      community.general.homebrew:
+        name: "{{ homebrew_optional_packages }}"
+        state: present
+        path: "{{ homebrew_prefix }}/bin"
+      when: homebrew_optional_packages | length > 0

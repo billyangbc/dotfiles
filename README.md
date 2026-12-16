@@ -1,26 +1,50 @@
 # dotfiles
 
-Ansible playbooks that set up git, vim and zsh on Debian machines and on macOS,
-plus Ghostty on macOS only, either on this machine or over SSH.
+Ansible playbooks that set up git, vim and zsh on Debian machines and on macOS.
+On macOS they also set up the base tools (Homebrew, uv with Python, fnm with
+Node) and Ghostty, either on this machine or over SSH.
 
 ## What it does
 
 | Role | Installs | Writes to the home directory |
 |---|---|---|
+| `homebrew` | Xcode command line tools, Homebrew (macOS only) | — |
 | `git` | git | `~/.gitconfig`, `~/.gitignore_global` |
 | `vim` | vim (Debian only; macOS uses the system vim) | `~/.vimrc`, `~/.vim/colors/`, `~/.vim/swap/` |
 | `zsh` | zsh, tmux and more, plus oh-my-zsh | `~/.zshrc`, `~/.aliases`, `~/.oh-my-zsh/` |
+| `python` | uv, Python 3.15 through uv (macOS only) | — |
+| `node` | fnm, Node 24 LTS (macOS only) | — |
 | `ghostty` | Ghostty (macOS only) | `~/.config/ghostty/config.ghostty` |
 
-It also makes zsh the login shell when it is not already. The `ghostty` role
-is skipped entirely on Debian.
+It also makes zsh the login shell when it is not already. On macOS, `~/.zshrc`
+puts `~/.local/bin`, Homebrew and fnm on the PATH. The `homebrew`, `python`,
+`node` and `ghostty` roles are skipped entirely on Debian.
+
+## macOS base
+
+The macOS roles need a native Apple Silicon terminal, not Rosetta.
+
+- **Xcode command line tools.** When missing, Apple's install dialog is opened
+  and the run waits up to 15 minutes for it to finish.
+- **Homebrew.** Installed as a clone of `Homebrew/brew` in `/opt/homebrew`: the
+  end state of Homebrew's own installer, as plain steps. Creating the prefix
+  and adding it to `/etc/paths.d` are the two steps that need the admin
+  password. A Homebrew that is already there is kept as it is.
+- **uv and Python 3.15**, through `uv python install`. The system Python is left
+  alone.
+- **fnm and Node 24 LTS.** When nvm, volta, asdf or mise is in charge, nothing
+  is installed and the run says so.
+
+Whatever is already there is kept and never upgraded. Homebrew does not update,
+clean up or send analytics because of a run; this lasts for the run only.
 
 ## Requirements
 
 - Ansible with the `community.general` collection, on the machine you run from
   (`brew install ansible` or `pip install ansible` both include it).
 - `sshpass` on the same machine: remote runs ask for the SSH password.
-- Homebrew on macOS targets. SSH access and sudo on Debian targets.
+- SSH access and sudo on the targets. A Mac does not need Homebrew beforehand:
+  the playbook installs it when it is missing.
 
 ## Usage
 
@@ -37,7 +61,12 @@ cp hosts-example hosts     # then edit: your remote machines, if any
 ```
 
 `--check` can be added to any of these. A local run asks for a sudo password only
-when it needs one: for Linux packages, or when the login shell is not zsh yet.
+when it needs one: for Linux packages, when the login shell is not zsh yet, or
+when Homebrew still has to be installed.
+
+A dry run reports package installs, config changes and Homebrew itself. The two
+install commands that have no fixed target path, `uv python install` and
+`fnm install`, only show as skipped.
 
 A remote run logs in as `$DOTFILES_USER` (from `preset`, otherwise your local
 user name) on every host, even where the inventory sets `ansible_user`.
@@ -57,7 +86,10 @@ ansible-playbook -i host-local dotfiles.yml --tags vim
 ## Customizing
 
 Settings live in `roles/<role>/defaults/main.yml`: package lists per platform,
-the git editor, the zsh theme and plugins. Ghostty's settings are the plain
+the git editor, the zsh theme and plugins, the Python release (`python_release`),
+the Node LTS line (`node_lts_major`) and the Homebrew formulae on top of the
+base (`homebrew_optional_packages`, empty unless you add to it, for example
+`[macmon]`). Ghostty's settings are the plain
 file `roles/ghostty/files/config.ghostty`; its `defaults/main.yml` only holds
 the list of casks. To change them for one host, set the
 variable in the inventory:
