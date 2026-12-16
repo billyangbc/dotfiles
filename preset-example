@@ -1,11 +1,9 @@
-#!/bin/bash
+# Private settings, sourced by bootstrap.sh. Copy this file to `preset` and edit
+# it; `preset` is not committed.
 
-# Git credentials
-# Not in the repository, to prevent people from accidentally committing under my name
-GIT_AUTHOR_NAME="Bill Yang"
-GIT_AUTHOR_EMAIL="bill.yang@live.ca"
-export GIT_COMMITTER_NAME="$GIT_AUTHOR_NAME"
-export GIT_COMMITTER_EMAIL="$GIT_AUTHOR_EMAIL"
+# Git identity, written to ~/.gitconfig on every managed machine. Required.
+export GIT_COMMITTER_NAME="_MY_NAME"
+export GIT_COMMITTER_EMAIL="_MY_EMAIL"
 
-# username for dotfiles used in ansible-playbook
-export DOTFILES_USER='bill'
+# User to log in with on the remote hosts. Optional, defaults to $USER.
+# export DOTFILES_USER='bill'

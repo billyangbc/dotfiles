@@ -51,21 +51,11 @@ set directory=~/.vim/swap           " set the swap file location
 " }}}
 
 " Colors (in ~/.vim/colors) {{{
-" solarized dark colorscheme
-"colorscheme solarized
-"set background=dark
-"let g:solarized_visibility="high"
-"let g:solarized_contrast="high"
-"let g:solarized_termcolors=16
-
-" atom one-dark colorscheme
 colorscheme one-dark
 set background=dark
-
-" cobalt colorscheme
-"colorscheme cobalt
-
-" badwolf colorscheme
-"colorscheme badwolf
-"set termguicolors
 " }}}
+
+" Machine-specific settings go into ~/.vimrc.local; it is never overwritten.
+if filereadable(expand('~/.vimrc.local'))
+    source ~/.vimrc.local
+endif

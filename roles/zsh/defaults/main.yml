@@ -1,0 +1,32 @@
+---
+# Packages to install, per platform. An empty list installs nothing.
+# On macOS the system zsh is used; xclip and the powerline font are Debian-only.
+zsh_packages_debian:
+  - zsh
+  - curl
+  - tmux
+  - fonts-powerline
+  - xclip
+zsh_packages_macos:
+  - tmux
+
+# Login shell. It is only changed when the user's shell is a different one.
+zsh_shell: /bin/zsh
+
+# oh-my-zsh is cloned once (the branch below) and updates itself from then on.
+zsh_oh_my_zsh_repo: https://github.com/ohmyzsh/ohmyzsh.git
+zsh_oh_my_zsh_version: master
+
+# Theme and plugins, as in the stock ~/.zshrc.
+zsh_theme: random
+zsh_theme_random_candidates:
+  - miloshadzic
+  - gozilla
+  - simple
+zsh_plugins:
+  - git
+  - ansible
+  - brew
+  - docker
+  - python
+  - vscode

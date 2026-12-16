@@ -1,0 +1,6 @@
+---
+# Packages to install, per platform. An empty list installs nothing;
+# on macOS the system vim is used.
+vim_packages_debian:
+  - vim
+vim_packages_macos: []

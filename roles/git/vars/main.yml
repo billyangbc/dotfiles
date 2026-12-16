@@ -1,3 +1,0 @@
-git_name: "{{ lookup('env', 'GIT_COMMITTER_NAME') }}"
-git_email: "{{ lookup('env', 'GIT_COMMITTER_EMAIL') }}"
-user_home: "{{ ansible_env['HOME'] }}"

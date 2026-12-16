@@ -1,10 +1,13 @@
-[local]
-localhost ansible_connection=local
+# Remote machines. Copy this file to `hosts` and edit it; `hosts` is not committed.
+#
+#   ./bootstrap.sh            every host below, over ssh
+#   ./bootstrap.sh pi_5       one host or group
 
 [pi_2]
-192.168.100.201
-192.168.100.203
+#192.0.2.201
 
 [pi_5]
-192.168.100.205
-192.168.100.207
+#192.0.2.205
+
+[amd64]
+#192.0.2.220

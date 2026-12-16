@@ -1,19 +1,25 @@
+---
 # file: dotfiles.yml
-- name: Set up local workstation
-  hosts: "{{ target | default('all') }}"
+- name: Set up workstation
+  hosts: all
   gather_facts: true
-  gather_subset: env
+  gather_subset:
+    - env
+  vars:
+    user_home: "{{ ansible_env.HOME }}"
 
-  tasks:
-    # copy aliases to home folder
-    - name: Copy aliases to home folder
-      copy:
-        src: "resources/aliases"
-        dest: "{{ ansible_env['HOME'] }}/.aliases"
-        mode: '644' # 0644
-        force: yes
+  pre_tasks:
+    - name: Refuse unsupported systems
+      ansible.builtin.assert:
+        that: ansible_facts['os_family'] in ['Debian', 'Darwin']
+        fail_msg: >-
+          {{ ansible_facts['os_family'] }} is not supported;
+          only Debian and macOS are.
 
   roles:
-    - git
-    - vim
-    - zsh
+    - role: git
+      tags: git
+    - role: vim
+      tags: vim
+    - role: zsh
+      tags: zsh

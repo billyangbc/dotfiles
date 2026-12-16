@@ -1,65 +1,91 @@
-﻿# [My dotfiles with zsh](git@github.com:billyangbc/dotfiles.git)
+# dotfiles
 
-## Overview
-This dotfiles repository is to set up my preferred environment config on OS X/Linux.
-However, Linux's shells are getting better and better, so that this one repository is trying to keep simple and easy to update.
-This repository does not include `bashrc` setting.
+Ansible playbooks that set up git, vim and zsh on Debian machines and on macOS,
+either on this machine or over SSH.
+
+## What it does
+
+| Role | Installs | Writes to the home directory |
+|---|---|---|
+| `git` | git | `~/.gitconfig`, `~/.gitignore_global` |
+| `vim` | vim (Debian only; macOS uses the system vim) | `~/.vimrc`, `~/.vim/colors/`, `~/.vim/swap/` |
+| `zsh` | zsh, tmux and more, plus oh-my-zsh | `~/.zshrc`, `~/.aliases`, `~/.oh-my-zsh/` |
+
+It also makes zsh the login shell when it is not already.
+
+## Requirements
+
+- Ansible with the `community.general` collection, on the machine you run from
+  (`brew install ansible` or `pip install ansible` both include it).
+- `sshpass` on the same machine: remote runs ask for the SSH password.
+- Homebrew on macOS targets. SSH access and sudo on Debian targets.
 
 ## Usage
-An easy way to use this repository is to download/clone it to local and run `bootstrap.sh` from local folder as hidden folder.
-
-### Clone `dotfiles` the repository to local
 
 ```bash
-git clone https://github.com/billyangbc/dotfiles.git dotfiles
-```
-### Preset your personal settings
-
-If `preset` file exists, it will be sourced before the script is called.
-You can use this file for personal settings that you don’t want to commit to a public repository.
-
-An `preset` file looks something like this:
-
-```bash
-# Git credentials
-# Not in the repository, to prevent people from accidentally committing under my name
-GIT_AUTHOR_NAME="_MY_NAME"
-GIT_AUTHOR_EMAIL="_MY_EMAIL"
-export GIT_COMMITTER_NAME="$GIT_AUTHOR_NAME"
-export GIT_COMMITTER_EMAIL="$GIT_AUTHOR_EMAIL"
-```
-### Installation
-Run `bootstrap.sh`:
-
-```bash
+git clone https://github.com/billyangbc/dotfiles.git
 cd dotfiles
-./bootstrap.sh
-```
-## Call `ansible-playbook` directly
-```bash
-ansible-playbook -i hosts dotfiles.yml --ask-pass --ask-become-pass
+cp preset-example preset   # then edit: your git identity
+cp hosts-example hosts     # then edit: your remote machines, if any
+
+./bootstrap.sh --check     # dry run: shows what would change, writes nothing
+./bootstrap.sh --local     # this machine
+./bootstrap.sh             # every host in ./hosts, over SSH
+./bootstrap.sh pi_5        # one host or group
 ```
 
-## Customize settings
-### Change zsh theme
-The zsh config file is `roles/zsh/templates/zshrc.j2`. If you want to use specified themes, you can update the themes list in `roles/zsh/vars/main.yml`.
-```yaml
-zsh_theme_random_list: "'agnoster' 'miloshadzic' 'gozilla' 'pygmalion' 'simple' 'lukerandall'"
-```
-Then run `./bootstrap.sh` again after the file is updated.
+`--check` can be added to any of these. A local run asks for a sudo password only
+when it needs one: for Linux packages, or when the login shell is not zsh yet.
 
-### Add more aliases
-You can update `resources/aliases` to add more aliases. e.g. add `k` for `kubectl` command:
+A remote run logs in as `$DOTFILES_USER` (from `preset`, otherwise your local
+user name) on every host, even where the inventory sets `ansible_user`.
+
+**The first run overwrites `~/.gitconfig`, `~/.zshrc` and `~/.vimrc`**, keeping a
+timestamped copy next to each. Move anything you want to keep into the matching
+`.local` file first (see below).
+
+To run a single role, call `ansible-playbook` directly:
+
 ```bash
-# kubernetes
-alias k='kubectl'
+source preset
+ansible-playbook -i host-local dotfiles.yml --tags vim
 ```
 
-### Autocomplete settings
-Add autocomplete settings in `resources/aliases` file, e.g.:
+## Customizing
+
+Settings live in `roles/<role>/defaults/main.yml`: package lists per platform,
+the git editor, the zsh theme and plugins. To change them for one host, set the
+variable in the inventory:
+
+```ini
+[pi_5]
+192.0.2.205 zsh_theme=simple
+```
+
+### Machine-specific settings
+
+The files above are rewritten on every run. Anything that belongs to a single
+machine goes into a file next to them, which the playbook never touches:
+
+| Managed file | Yours |
+|---|---|
+| `~/.gitconfig` | `~/.gitconfig.local` |
+| `~/.zshrc` | `~/.zshrc.local` |
+| `~/.vimrc` | `~/.vimrc.local` |
+
+PATH entries for pipx, pnpm or Go, for example, belong in `~/.zshrc.local`.
+
+### Aliases
+
+`roles/zsh/files/aliases` is copied to `~/.aliases`, which `~/.zshrc` sources.
+
+## Private files
+
+`hosts` and `preset` are not committed. Start from `hosts-example` and
+`preset-example`.
+
+## Checking the repository
+
 ```bash
-# Autocomplete
-export NVM_DIR="$HOME/.nvm"
-[ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"  # This loads nvm
-[ -s "$NVM_DIR/bash_completion" ] && \. "$NVM_DIR/bash_completion"  # This loads nvm bash_completion
+ansible-lint
 ```

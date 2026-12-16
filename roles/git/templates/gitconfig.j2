@@ -2,7 +2,11 @@
 	email = {{ git_email }}
 	name = {{ git_name }}
 [core]
-	editor = vim
+	editor = {{ git_editor }}
 	excludesfile = {{ user_home }}/.gitignore_global
 [init]
-	defaultBranch = main
+	defaultBranch = {{ git_default_branch }}
+
+# Machine-specific settings go into this file; it is never overwritten.
+[include]
+	path = ~/.gitconfig.local

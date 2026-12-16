@@ -1,36 +1,44 @@
 ---
 # file: roles/zsh/tasks/main.yml
-- name: Installs zsh packages | apt
+- name: Zsh | Install packages | Debian
+  ansible.builtin.apt:
+    name: "{{ zsh_packages_debian }}"
+    state: present
   become: true
-  become_user: root
-  apt:
-    name:
-      - zsh
-      - curl
-      - tmux
-      - fonts-powerline
-      - xclip
+  when: ansible_facts['os_family'] == 'Debian'
 
-- name: Sets zsh as default shell for logged user | command
+- name: Zsh | Install packages | macOS
+  community.general.homebrew:
+    name: "{{ zsh_packages_macos }}"
+    state: present
+  when:
+    - ansible_facts['os_family'] == 'Darwin'
+    - zsh_packages_macos | length > 0
+
+- name: Zsh | Set the login shell
+  ansible.builtin.user:
+    name: "{{ ansible_user_id }}"
+    shell: "{{ zsh_shell }}"
   become: true
-  become_user: root
-  command: chsh -s /bin/zsh {{ lookup('env', 'USER') }}
-  register: zsh_for_user
-  failed_when: zsh_for_user.rc >= 1
-  changed_when: zsh_for_user.rc == 0
+  when: ansible_user_shell != zsh_shell
 
-- name: Checks for oh-my-zsh installation | stat
-  stat:
-    path: "{{ user_home }}/.oh-my-zsh"
-  register: oh_my_zsh_stat
+- name: Zsh | Clone oh-my-zsh
+  ansible.builtin.git:
+    repo: "{{ zsh_oh_my_zsh_repo }}"
+    dest: "{{ user_home }}/.oh-my-zsh"
+    version: "{{ zsh_oh_my_zsh_version }}"
+    update: false
 
-- name: Installs oh-my-zsh | raw
-  raw: 'sh -c "$(curl -fsSL https://raw.githubusercontent.com/robbyrussell/oh-my-zsh/master/tools/install.sh)"'
-  when: not oh_my_zsh_stat.stat.exists
+- name: Zsh | Copy aliases
+  ansible.builtin.copy:
+    src: aliases
+    dest: "{{ user_home }}/.aliases"
+    mode: '0644'
+    backup: true
 
-- name: zsh | Copy .zshrc | template
-  template:
-    src: "zshrc.j2"
+- name: Zsh | Deploy zshrc
+  ansible.builtin.template:
+    src: zshrc.j2
     dest: "{{ user_home }}/.zshrc"
-    mode: '644' # 0644
-    force: yes
+    mode: '0644'
+    backup: true

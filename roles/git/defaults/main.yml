@@ -1,0 +1,14 @@
+---
+# Git identity. By default it comes from the environment of the machine that
+# runs the playbook (see preset-example). Override it per host in the inventory
+# or with -e git_name=... -e git_email=...
+git_name: "{{ lookup('ansible.builtin.env', 'GIT_COMMITTER_NAME') }}"
+git_email: "{{ lookup('ansible.builtin.env', 'GIT_COMMITTER_EMAIL') }}"
+git_editor: vim
+git_default_branch: main
+
+# Packages to install, per platform. An empty list installs nothing.
+git_packages_debian:
+  - git
+git_packages_macos:
+  - git

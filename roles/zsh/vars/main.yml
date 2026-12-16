@@ -1,3 +1,0 @@
-#zsh_theme_random_list: "'miloshadzic' 'gozilla' 'pygmalion' 'simple'"
-zsh_theme_random_list: "'miloshadzic' 'gozilla' 'simple'"
-user_home: "{{ ansible_env['HOME'] }}"

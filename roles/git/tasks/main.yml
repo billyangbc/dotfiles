@@ -1,26 +1,39 @@
 ---
-###############################################################################
-# Git installation
+# file: roles/git/tasks/main.yml
+- name: Git | Check that the identity is configured
+  ansible.builtin.assert:
+    that:
+      - git_name | length > 0
+      - git_email | length > 0
+    fail_msg: >-
+      git_name and git_email are empty. Export GIT_COMMITTER_NAME and
+      GIT_COMMITTER_EMAIL (see preset-example) or override the variables.
 
-- name: Git | Installs git | apt
-  become: true
-  become_user: root
-  apt:
-    name: git
+- name: Git | Install package | Debian
+  ansible.builtin.apt:
+    name: "{{ git_packages_debian }}"
     state: present
+  become: true
+  when: ansible_facts['os_family'] == 'Debian'
 
-- name: copy gloable git ignore
-  copy:
-    src: "files/gitignore_global"
+- name: Git | Install package | macOS
+  community.general.homebrew:
+    name: "{{ git_packages_macos }}"
+    state: present
+  when:
+    - ansible_facts['os_family'] == 'Darwin'
+    - git_packages_macos | length > 0
+
+- name: Git | Copy global ignore file
+  ansible.builtin.copy:
+    src: gitignore_global
     dest: "{{ user_home }}/.gitignore_global"
-    mode: '644' # 0644
-    force: yes
+    mode: '0644'
+    backup: true
 
-- name: Git | Copies git config | template
-  template:
-    src: "gitconfig.j2"
+- name: Git | Deploy gitconfig
+  ansible.builtin.template:
+    src: gitconfig.j2
     dest: "{{ user_home }}/.gitconfig"
-    mode: '644' # 0644
-    force: yes
-
-
+    mode: '0644'
+    backup: true

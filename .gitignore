@@ -1,3 +1,5 @@
-inventory
+# Machine-specific and private files: copy the matching *-example and edit it.
 hosts
 preset
+# Left behind by a failed ansible-playbook run.
+*.retry

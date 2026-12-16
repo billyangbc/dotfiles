@@ -1,22 +1,31 @@
 ---
 # file: roles/vim/tasks/main.yml
-- name: Installs vim package
-  become: true
-  become_user: root
-  apt:
-    name: vim
+- name: Vim | Install package | Debian
+  ansible.builtin.apt:
+    name: "{{ vim_packages_debian }}"
     state: present
+  become: true
+  when: ansible_facts['os_family'] == 'Debian'
 
-- name: Copy vim files
-  copy:
-    src: "files/vimrc"
+- name: Vim | Install package | macOS
+  community.general.homebrew:
+    name: "{{ vim_packages_macos }}"
+    state: present
+  when:
+    - ansible_facts['os_family'] == 'Darwin'
+    - vim_packages_macos | length > 0
+
+- name: Vim | Deploy vimrc
+  ansible.builtin.copy:
+    src: vimrc
     dest: "{{ user_home }}/.vimrc"
-    mode: '644' # 0644
-    force: yes
+    mode: '0644'
+    backup: true
 
-- name: Copy vim folders
-  copy:
-    src: "files/vim/"
+- name: Vim | Deploy colors
+  ansible.builtin.copy:
+    src: vim/
     dest: "{{ user_home }}/.vim/"
-    mode: '755'
-    force: yes
+    # Directories become 0755, files 0644.
+    mode: u=rwX,g=rX,o=rX
+    backup: true
