@@ -53,6 +53,12 @@ while [ "$#" -gt 0 ]; do
     shift
 done
 
+# Refuse to start without Ansible, instead of failing on the last line with a
+# bare "command not found".
+if ! command -v ansible-playbook >/dev/null 2>&1; then
+    die "ansible-playbook not found. Install Ansible first (brew install ansible); on a new Mac see the README, On a new Mac."
+fi
+
 # Every run rewrites ~/.gitconfig, so refuse to start without a git identity.
 if [ -z "${GIT_COMMITTER_NAME:-}" ] || [ -z "${GIT_COMMITTER_EMAIL:-}" ]; then
     die "GIT_COMMITTER_NAME and GIT_COMMITTER_EMAIL must be set. Put them in ./preset (see preset-example)."
