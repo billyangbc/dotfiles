@@ -29,6 +29,52 @@
     version: "{{ zsh_oh_my_zsh_version }}"
     update: false
 
+# oh-my-zsh writes its cache with the umask of whichever shell starts first. A
+# shell that inherited umask 000 from an app (see zshrc.j2) leaves
+# cache/completions writable by everyone, and compinit then refuses to load
+# completions from it. So create the directory with explicit permissions.
+- name: Zsh | Create completion cache directory
+  ansible.builtin.file:
+    path: "{{ user_home }}/.oh-my-zsh/cache/completions"
+    state: directory
+    mode: '0755'
+
+# Two of the other cache files are sourced on every start, so nothing in the
+# cache may stay writable by group or others. find takes a mask here, not an
+# exact mode: an item with either bit set.
+- name: Zsh | Find cache items writable by group or others
+  ansible.builtin.find:
+    paths: "{{ user_home }}/.oh-my-zsh/cache"
+    recurse: true
+    hidden: true
+    file_type: any
+    mode: g+w,o+w
+    exact_mode: false
+  register: zsh_cache_writable
+
+# The mode of a link itself means nothing, and chmod would reach its target.
+- name: Zsh | Tighten cache items writable by group or others
+  ansible.builtin.file:
+    path: "{{ zsh_cache_item.path }}"
+    mode: g-w,o-w
+  loop: "{{ zsh_cache_writable.files | rejectattr('islnk') }}"
+  loop_control:
+    label: "{{ zsh_cache_item.path }}"
+    loop_var: zsh_cache_item
+
+# fnm env, run from ~/.zshrc, creates these with the umask of the shell.
+- name: Zsh | Tighten fnm state directories
+  ansible.builtin.file:
+    path: "{{ zsh_state_dir }}"
+    state: directory
+    mode: g-w,o-w
+  loop:
+    - "{{ user_home }}/.local/state"
+    - "{{ user_home }}/.local/state/fnm_multishells"
+  loop_control:
+    loop_var: zsh_state_dir
+  when: ansible_facts['os_family'] == 'Darwin'
+
 - name: Zsh | Copy aliases
   ansible.builtin.copy:
     src: aliases

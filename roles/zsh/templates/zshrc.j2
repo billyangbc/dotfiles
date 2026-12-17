@@ -1,6 +1,12 @@
 # Managed by the dotfiles playbook; local edits will be overwritten.
 # Machine-specific settings go into ~/.zshrc.local, which is never overwritten.
 
+# An app that starts the login shell to read its environment can pass on umask
+# 000 (OrbStack does). Everything the shell creates while starting up, the
+# oh-my-zsh cache and fnm's state among it, would then be writable by everyone.
+# No shell starts with umask 000 on purpose, so replace it.
+[[ "$(umask)" == 000 ]] && umask 022
+
 {% if ansible_facts['os_family'] == 'Darwin' %}
 # macOS: ~/.local/bin, Homebrew and fnm, each only when it is installed.
 case ":$PATH:" in *":$HOME/.local/bin:"*) ;; *) export PATH="$HOME/.local/bin:$PATH" ;; esac

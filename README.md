@@ -11,7 +11,7 @@ Node) and Ghostty, either on this machine or over SSH.
 | `homebrew` | Xcode command line tools, Homebrew (macOS only) | — |
 | `git` | git | `~/.gitconfig`, `~/.gitignore_global` |
 | `vim` | vim (Debian only; macOS uses the system vim) | `~/.vimrc`, `~/.vim/colors/`, `~/.vim/swap/` |
-| `zsh` | zsh, tmux and more, plus oh-my-zsh | `~/.zshrc`, `~/.aliases`, `~/.oh-my-zsh/` |
+| `zsh` | zsh, tmux and more, plus oh-my-zsh | `~/.zshrc`, `~/.aliases`, `~/.oh-my-zsh/`, `~/.local/state/fnm_multishells/` on macOS |
 | `python` | uv, Python 3.15 through uv (macOS only) | — |
 | `node` | fnm, Node 24 LTS (macOS only) | — |
 | `ghostty` | Ghostty (macOS only) | `~/.config/ghostty/config.ghostty` |
