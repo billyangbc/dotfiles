@@ -38,13 +38,77 @@ The macOS roles need a native Apple Silicon terminal, not Rosetta.
 Whatever is already there is kept and never upgraded. Homebrew does not update,
 clean up or send analytics because of a run; this lasts for the run only.
 
+## On a new Mac
+
+A Mac straight out of the box has no usable git, no Homebrew and no key that
+GitHub knows of. The playbook installs git and Homebrew, but it cannot start by
+itself: it has to be cloned with git and run with Ansible, and Ansible comes
+with Homebrew. So three things come first, then the playbook takes over.
+
+1. **Homebrew, which brings git.** On a new Mac `/usr/bin/git` and
+   `/usr/bin/python3` are stubs that only offer to install Apple's command line
+   developer tools, and git is part of those tools. Homebrew's installer
+   installs them when they are missing (through Software Update, or through
+   Apple's dialog if that fails) and asks for the admin password to create
+   `/opt/homebrew`. It puts Homebrew on the PATH of every new shell, through
+   `/etc/paths.d/homebrew`; for the shell you are in:
+
+   ```bash
+   /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+   eval "$(/opt/homebrew/bin/brew shellenv)"
+   ```
+
+2. **Ansible.** Homebrew's package includes the `community.general` collection.
+
+   ```bash
+   brew install ansible     # and sshpass, to run the playbook on other machines
+   ```
+
+3. **The repository.** Clone over HTTPS, as in Usage below: the repository is
+   public, so the clone needs nothing from the new Mac.
+
+Then continue with Usage. The playbook installs Homebrew's git and the rest of
+the table above, and keeps the Homebrew from step 1 as it is.
+
+### Pushing from the new Mac
+
+Over HTTPS, git asks for the GitHub user name and a personal access token
+(https://github.com/settings/tokens) at the first push, and the macOS keychain
+keeps them from then on.
+
+To work with the SSH URL (`git@github.com:billyangbc/dotfiles.git`) instead,
+the new Mac needs a key of its own on GitHub:
+
+```bash
+ssh-keygen -t ed25519 -C "$(scutil --get ComputerName)"   # Enter accepts the defaults
+pbcopy < ~/.ssh/id_ed25519.pub                             # the public key, on the clipboard
+```
+
+The comment becomes the name of the key on GitHub, so it says which Mac the
+key is from. Add it at https://github.com/settings/ssh/new, then check that
+GitHub knows the Mac (answer `yes` when asked about github.com):
+
+```bash
+ssh -T git@github.com     # Hi <user>! You've successfully authenticated
+```
+
+### Run it from another Mac
+
+When another Mac is already set up, the new one needs none of the three steps
+above: run the playbook from there, over SSH (see Usage). The new Mac needs
+Apple's command line developer tools first (`xcode-select --install`; Ansible
+needs their python3), Remote Login turned on (System Settings → General →
+Sharing), and an entry in `hosts`.
+
 ## Requirements
 
 - Ansible with the `community.general` collection, on the machine you run from
   (`brew install ansible` or `pip install ansible` both include it).
 - `sshpass` on the same machine: remote runs ask for the SSH password.
-- SSH access and sudo on the targets. A Mac does not need Homebrew beforehand:
-  the playbook installs it when it is missing.
+- SSH access and sudo on the targets. A Mac does not need git or Homebrew
+  beforehand: the playbook installs both when they are missing. Only Ansible
+  has to be there first; on a Mac that has none of them, see
+  [On a new Mac](#on-a-new-mac).
 
 ## Usage
 
