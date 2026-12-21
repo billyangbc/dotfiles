@@ -2,7 +2,8 @@
 
 Ansible playbooks that set up git, vim and zsh on Debian machines and on macOS.
 On macOS they also set up the base tools (Homebrew, uv with Python, fnm with
-Node) and Ghostty, either on this machine or over SSH.
+Node) and Ghostty. Every machine can be set up directly, with `--local`, or
+over SSH.
 
 ## What it does
 
@@ -61,7 +62,7 @@ with Homebrew. So three things come first, then the playbook takes over.
 2. **Ansible.** Homebrew's package includes the `community.general` collection.
 
    ```bash
-   brew install ansible     # and sshpass, to run the playbook on other machines
+   brew install ansible
    ```
 
 3. **The repository.** Clone over HTTPS, as in Usage below: the repository is
@@ -100,15 +101,47 @@ Apple's command line developer tools first (`xcode-select --install`; Ansible
 needs their python3), Remote Login turned on (System Settings → General →
 Sharing), and an entry in `hosts`.
 
+## Debian machines
+
+On Debian the playbook sets up git, vim and zsh with tmux and oh-my-zsh;
+`homebrew`, `python`, `node` and `ghostty` do nothing. The run is the same
+whether the machine is reached over SSH or runs the playbook itself with
+`./bootstrap.sh --local`.
+
+Debian here means what Ansible reports as the OS family `Debian`: Debian
+itself and derivatives that install from apt, such as Ubuntu and Raspberry Pi
+OS. Any other Linux is refused at the start of the run.
+
+### On a new Debian machine
+
+As on a Mac, the playbook cannot start by itself: Ansible has to be there
+first, and the clone needs git. Debian 12 and later mark their Python as
+externally managed, so `pip install ansible` is refused there; the Debian
+package includes `community.general`:
+
+```bash
+sudo apt install ansible git
+```
+
+Then continue with Usage: clone over HTTPS, copy `preset-example` to `preset`
+and edit it, and run `./bootstrap.sh --local`, which asks for the sudo
+password. To run the playbook on other machines from there, add `sshpass`:
+Debian's Ansible is older than 12 and needs it to pass the password on.
+
 ## Requirements
 
 - Ansible with the `community.general` collection, on the machine you run from
-  (`brew install ansible` or `pip install ansible` both include it).
-- `sshpass` on the same machine: remote runs ask for the SSH password.
+  (`brew install ansible` or `pip install ansible` on a Mac, `apt install
+  ansible` on Debian; all three include it).
+- `sshpass` on the same machine only for Ansible 11 and older (ansible-core
+  before 2.19), which need it to pass the SSH password on. Remote runs always
+  ask for that password. Debian 12's package is that old; Homebrew's and
+  PyPI's current Ansible are not.
 - SSH access and sudo on the targets. A Mac does not need git or Homebrew
   beforehand: the playbook installs both when they are missing. Only Ansible
   has to be there first; on a Mac that has none of them, see
-  [On a new Mac](#on-a-new-mac).
+  [On a new Mac](#on-a-new-mac); on a Debian machine,
+  [On a new Debian machine](#on-a-new-debian-machine).
 
 ## Usage
 
@@ -121,7 +154,7 @@ cp hosts-example hosts     # then edit: your remote machines, if any
 ./bootstrap.sh --check     # dry run: shows what would change, writes nothing
 ./bootstrap.sh --local     # this machine
 ./bootstrap.sh             # every host in ./hosts, over SSH
-./bootstrap.sh pi_5        # one host or group
+./bootstrap.sh rpi5        # one host or group
 ```
 
 `--check` can be added to any of these. A local run asks for a sudo password only
@@ -130,10 +163,18 @@ when Homebrew still has to be installed.
 
 A dry run reports package installs, config changes and Homebrew itself. The two
 install commands that have no fixed target path, `uv python install` and
-`fnm install`, only show as skipped.
+`fnm install`, only show as skipped. On a Debian machine that has no git yet
+it stops at the oh-my-zsh clone: `--check` reports the git install without
+doing it, and the clone needs git.
 
 A remote run logs in as `$DOTFILES_USER` (from `preset`, otherwise your local
 user name) on every host, even where the inventory sets `ansible_user`.
+
+The first run against a host needs its key in `~/.ssh/known_hosts`. With a
+password login Ansible refuses an unknown host key ("Using a SSH password
+instead of a key is not possible because Host Key checking is enabled"), so
+connect to the host once with `ssh` and answer `yes`, or run
+`ssh-keyscan -H <host> >> ~/.ssh/known_hosts`.
 
 **The first run overwrites `~/.gitconfig`, `~/.zshrc`, `~/.vimrc` and
 `~/.config/ghostty/config.ghostty`**, keeping a
@@ -158,8 +199,8 @@ the list of casks. To change them for one host, set the
 variable in the inventory:
 
 ```ini
-[pi_5]
-192.0.2.205 zsh_theme=simple
+[rpi5]
+rpi5-2 ansible_host=192.0.2.205 zsh_theme=simple
 ```
 
 ### Versions
@@ -205,4 +246,5 @@ ansible-lint
 ```
 
 The Ghostty check runs against the installed version. It prints an error line
-for every problem and nothing for a valid file; its exit code is 0 either way.
+for every problem and nothing for a valid file. Ghostty 1.4 exits with 1 when
+it found a problem and with 0 otherwise.

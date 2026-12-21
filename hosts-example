@@ -1,13 +1,10 @@
 # Remote machines. Copy this file to `hosts` and edit it; `hosts` is not committed.
 #
 #   ./bootstrap.sh            every host below, over ssh
-#   ./bootstrap.sh pi_5       one host or group
+#   ./bootstrap.sh rpi5       one host or group
 
-[pi_2]
-#192.0.2.201
-
-[pi_5]
-#192.0.2.205
-
-[amd64]
-#192.0.2.220
+[rpi5]
+#rpi5-1 ansible_host=192.0.2.211
+#rpi5-2 ansible_host=192.0.2.205
+#rpi5-3 ansible_host=192.0.2.207
+#rpi5-4 ansible_host=192.0.2.209
