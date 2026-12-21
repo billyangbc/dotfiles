@@ -28,6 +28,12 @@ shell-integration-features = no-cursor
 window-padding-balance = true
 cursor-style-blink = false
 
+# --- Remote machines ---
+# SSH passes TERM on to the remote host, and Debian bookworm ships no
+# xterm-ghostty terminfo, so nano and vim fail there with "Error opening
+# terminal". xterm-256color is the entry every distribution has.
+term = xterm-256color
+
 # --- Moving the cursor ---
 # Start and end of line. The Cmd binds repeat Ghostty's macOS defaults.
 keybind = alt+h=text:\x01
