@@ -3,3 +3,13 @@ hosts
 preset
 # Left behind by a failed ansible-playbook run.
 *.retry
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+.Spotlight-V100
+.Trashes
+.fseventsd
+__MACOSX/
