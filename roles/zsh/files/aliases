@@ -1,3 +1,5 @@
+# Managed by the dotfiles playbook; local edits will be overwritten.
+# Machine-specific settings go into ~/.zshrc.local, which is never overwritten.
 # Personal aliases, sourced by ~/.zshrc. Platform-specific ones are guarded.
 
 # Manifested Laziness
@@ -5,50 +7,65 @@ alias vi='/usr/bin/vim'
 alias aliases='vim ~/.aliases'
 alias vimrc='vim ~/.vimrc'
 
-# Directory movement
+# Directory movement. The aliases make .. go through the cd function below;
+# a bare directory (oh-my-zsh's auto_cd) does not.
 alias ..='cd ..'
 alias ...='cd ../..'
 alias ....='cd ../../..'
 
-# Listings
-case "$(uname)" in
-    Darwin) alias ls='ls -G' ;;           # BSD ls: colour
-    *)      alias ls='ls --color=auto' ;; # GNU ls
+# Listings. The platform comes from $OSTYPE, which costs no fork.
+case "$OSTYPE" in
+    darwin*) alias ls='ls -G' ;;           # BSD ls: colour
+    *)       alias ls='ls --color=auto' ;; # GNU ls
 esac
 alias l='ls -l'
 alias ll='ls -l'
 alias la='ls -lah'
 alias lh='ls -lh'
-alias tree="ls -R | grep ':$' | sed -e 's/:$//' -e 's/[^-][^\/]*\//--/g' -e 's/^/ /' -e 's/-/|/'"
+# The real tree when it is installed, the pipe otherwise.
+command -v tree >/dev/null || alias tree="ls -R | grep ':$' | sed -e 's/:$//' -e 's/[^-][^\/]*\//--/g' -e 's/^/ /' -e 's/-/|/'"
 alias cl='clear'
 
-# Make things colourful
-alias grep='grep -n --color=auto'
-
-# list directory contents on change
+# list directory contents on change, onto the terminal only: anything that
+# runs commands through this shell would get the listing in its output.
 function cd {
-    builtin cd "$@" && l
+    builtin cd "$@" || return
+    [[ -t 1 ]] && l
+    return 0
 }
 
-#### aliases for development ####
-# pbcopy / pbpaste equivalents; macOS has them built in
-case "$(uname)" in
-    Darwin) ;;
+# pbcopy / pbpaste equivalents; macOS has them built in, and xclip needs a
+# display, which a headless machine does not have.
+case "$OSTYPE" in
+    darwin*) ;;
     *)
-        alias pbcopy='xclip -selection clipboard'
-        alias pbpaste='xclip -selection clipboard -o'
+        if [[ -n $DISPLAY || -n $WAYLAND_DISPLAY ]]; then
+            alias pbcopy='xclip -selection clipboard'
+            alias pbpaste='xclip -selection clipboard -o'
+        fi
         ;;
 esac
 
 # kubernetes
-alias k='kubectl'
+# completion is only loaded when kubectl is installed. Generating it starts
+# kubectl (k3s on the Pis: 90 ms per shell), so it is cached and generated
+# again only when kubectl is newer than the cache.
+if command -v kubectl >/dev/null; then
+    alias k='kubectl'
+    kubectl_completion="${ZSH_CACHE_DIR:-$HOME/.cache}/kubectl-completion.zsh"
+    if [[ ! -f $kubectl_completion || $(command -v kubectl) -nt $kubectl_completion ]]; then
+        mkdir -p "${kubectl_completion%/*}"
+        # Collected first and written in one go, so that a shell starting
+        # while another one generates it does not read an empty file.
+        if kubectl_completion_script="$(kubectl completion zsh 2>/dev/null)"; then
+            printf '%s\n' "$kubectl_completion_script" >| "$kubectl_completion"
+        fi
+        unset kubectl_completion_script
+    fi
+    [[ -r $kubectl_completion ]] && source "$kubectl_completion"
+    unset kubectl_completion
+fi
+# back to the default kubeconfig
 function klocal {
     export KUBECONFIG=~/.kube/config
 }
-# completion is only loaded when kubectl is installed
-command -v kubectl >/dev/null && source <(kubectl completion zsh)
-
-# nvm (nvm-installer path); a Homebrew nvm belongs in ~/.zshrc.local
-export NVM_DIR="$HOME/.nvm"
-[ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
-[ -s "$NVM_DIR/bash_completion" ] && \. "$NVM_DIR/bash_completion"

@@ -176,10 +176,10 @@ instead of a key is not possible because Host Key checking is enabled"), so
 connect to the host once with `ssh` and answer `yes`, or run
 `ssh-keyscan -H <host> >> ~/.ssh/known_hosts`.
 
-**The first run overwrites `~/.gitconfig`, `~/.zshrc`, `~/.vimrc` and
-`~/.config/ghostty/config.ghostty`**, keeping a
-timestamped copy next to each. Move anything you want to keep into the matching
-`.local` file first (see below).
+**The first run overwrites `~/.gitconfig`, `~/.zshrc`, `~/.aliases`, `~/.vimrc`
+and `~/.config/ghostty/config.ghostty`**, keeping a timestamped copy next to
+each. Move anything you want to keep into the matching `.local` file first
+(see below).
 
 To run a single role, call `ansible-playbook` directly:
 
@@ -221,6 +221,7 @@ machine goes into a file next to them, which the playbook never touches:
 |---|---|
 | `~/.gitconfig` | `~/.gitconfig.local` |
 | `~/.zshrc` | `~/.zshrc.local` |
+| `~/.aliases` | `~/.zshrc.local` |
 | `~/.vimrc` | `~/.vimrc.local` |
 | `~/.config/ghostty/config.ghostty` | `~/Library/Application Support/com.mitchellh.ghostty/config.ghostty` |
 
@@ -231,6 +232,8 @@ macOS loads the Ghostty file in `Application Support` after the one in
 ### Aliases
 
 `roles/zsh/files/aliases` is copied to `~/.aliases`, which `~/.zshrc` sources.
+Aliases that belong to a single machine go into `~/.zshrc.local`, which is
+sourced after it and so can add to or override them.
 
 ## Private files
 
